@@ -699,9 +699,9 @@
       { q:"In an autoregressive language model, what happens during generation?", a:["The model predicts a next token repeatedly","The model turns every word into an image","The model searches a fixed list of complete replies","The model always writes the shortest answer"], correct:0, why:"An autoregressive model uses the context so far to predict a next token, then adds it and repeats the process." },
       { q:"What is the role of denoising in a diffusion model?", a:["It connects the model to the web","It deletes the user's prompt","It gradually transforms noisy samples toward a structured output","It checks whether a sentence is grammatically correct"], correct:2, why:"A diffusion model learns to reverse a noising process. During generation, iterative denoising moves a noisy sample toward a coherent result." }
     ];
-    let questionIndex = 0, score = 0, answered = false;
+    let questionIndex = 0, score = 0, answered = false, finished = false;
     function renderQuestion() {
-      const q = questions[questionIndex]; answered = false;
+      const q = questions[questionIndex]; answered = false; finished = false;
       document.getElementById("quiz-count").textContent = "QUESTION 0" + (questionIndex + 1) + " / 03";
       document.getElementById("quiz-score").textContent = "SCORE: " + score;
       document.getElementById("quiz-question").textContent = q.q;
@@ -728,16 +728,17 @@
       document.getElementById("quiz-next").disabled = false;
     }
     document.getElementById("quiz-next").addEventListener("click", () => {
+      if (finished) { questionIndex = 0; score = 0; renderQuestion(); return; }
       if (!answered) return;
       if (questionIndex < 2) { questionIndex++; renderQuestion(); }
       else {
+        finished = true;
         document.getElementById("quiz-count").textContent = "MISSION COMPLETE";
         document.getElementById("quiz-question").textContent = score === 3 ? "GENIUS MODE UNLOCKED!" : "YOU'VE GOT THE BASICS!";
         document.getElementById("quiz-options").innerHTML = "";
         document.getElementById("quiz-feedback").textContent = "You scored " + score + " out of 3. " + (score===3 ? "Perfect run — keep exploring." : "Every good creator keeps learning. Run it back or explore the guide again.");
         document.getElementById("quiz-next").textContent = "Play again ↻";
         document.getElementById("quiz-next").disabled = false;
-        document.getElementById("quiz-next").onclick = () => { questionIndex=0; score=0; renderQuestion(); document.getElementById("quiz-next").onclick=null; };
       }
     });
     renderQuestion();
