@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111126">
+  <meta name="description" content="An interactive, comic-inspired playground for discovering generative AI, its creative modalities, and how generative models work.">
+  <title>GENERATIVE AI — The Creative Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --ink:#111126;--ink-2:#191934;--paper:#f7f2df;--white:#fffdf5;--yellow:#ffd84d;
+      --orange:#ff714b;--pink:#ff68a8;--cyan:#6ce9e5;--blue:#7c8cff;--lime:#c8f36a;
+      --muted:#a7a6c0;--line:rgba(255,255,255,.14);--display:"Barlow Condensed",Impact,sans-serif;
+      --body:"Space Grotesk",sans-serif;--shadow:5px 5px 0 var(--ink);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:90px}
+    body{margin:0;background:var(--ink);color:var(--paper);font-family:var(--body);overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.2;
+      background-image:radial-gradient(rgba(255,255,255,.23) .7px,transparent .7px);background-size:9px 9px;
+      mask-image:linear-gradient(to bottom,black,transparent 75%)}
+    a{color:inherit;text-decoration:none}
+    button,input,textarea{font:inherit}
+    button{cursor:pointer}
+    ::selection{background:var(--yellow);color:var(--ink)}
+    .wrap{width:min(1180px,calc(100% - 48px));margin:auto}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+    .eyebrow:before{content:"";width:23px;height:2px;background:currentColor}
+    .display{font-family:var(--display);font-weight:900;text-transform:uppercase;letter-spacing:-.025em;line-height:.88}
+    .section{padding:112px 0;position:relative}
+    .section-head{max-width:720px;margin-bottom:40px}
+    .section-head h2{font-size:clamp(48px,7vw,86px);margin:18px 0 14px}
+    .section-head p{color:#c5c3d7;line-height:1.75;max-width:610px;margin:0;font-size:15px}
+    .comic-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:2px solid var(--ink);border-radius:8px;
+      background:var(--yellow);color:var(--ink);padding:13px 18px;font-weight:800;font-size:12px;letter-spacing:.06em;
+      text-transform:uppercase;box-shadow:4px 4px 0 var(--ink);transition:transform .18s,box-shadow .18s}
+    .comic-btn:hover{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+    .comic-btn.dark{background:var(--paper)}
+    .comic-btn.pink{background:var(--pink)}
+    .comic-btn.cyan{background:var(--cyan)}
+    .comic-btn:focus-visible,.nav-link:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
+    .topbar{height:76px;display:flex;align-items:center;position:sticky;top:0;z-index:20;background:rgba(17,17,38,.88);
+      backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+    .nav{display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:25px;font-weight:900;letter-spacing:.02em}
+    .brand-mark{width:31px;height:31px;border:2px solid var(--ink);border-radius:8px;background:var(--yellow);display:grid;place-items:center;color:var(--ink);transform:rotate(-7deg);box-shadow:3px 3px 0 var(--pink)}
+    .nav-links{display:flex;align-items:center;gap:25px}
+    .nav-link{font-size:11px;font-weight:700;color:#cfcee0;letter-spacing:.08em;text-transform:uppercase;transition:color .2s}
+    .nav-link:hover{color:var(--yellow)}
+    .menu-toggle{display:none;background:none;border:0;color:var(--paper);font-size:26px}
+    .hero{min-height:670px;display:grid;grid-template-columns:1.03fr .97fr;align-items:center;gap:20px;padding:76px 0 95px;position:relative}
+    .hero-copy{position:relative;z-index:2}
+    .hero h1{font-size:clamp(74px,10.2vw,132px);margin:26px 0 20px;max-width:670px}
+    .hero h1 .accent{color:var(--yellow);text-shadow:4px 4px 0 #a74e43}
+    .hero-intro{max-width:515px;color:#c4c2d7;font-size:16px;line-height:1.8;margin:0 0 28px}
+    .hero-actions{display:flex;align-items:center;gap:17px;flex-wrap:wrap}
+    .text-link{font-size:12px;font-weight:700;color:var(--paper);border-bottom:1px solid var(--pink);padding:9px 0}
+    .hero-note{display:inline-block;margin-top:36px;padding:10px 14px;background:var(--pink);color:var(--ink);font-size:11px;font-weight:800;
+      border:2px solid var(--ink);box-shadow:4px 4px 0 var(--cyan);transform:rotate(-2deg)}
+    .hero-scene{height:540px;position:relative;isolation:isolate}
+    #hero-canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+    .scene-label{position:absolute;left:5%;top:8%;font-size:10px;letter-spacing:.17em;color:var(--cyan);font-weight:700}
+    .scene-coord{position:absolute;right:3%;bottom:10%;font-size:10px;line-height:1.7;color:#c9c7db;text-align:right;letter-spacing:.08em}
+    .scene-sticker{position:absolute;right:5%;top:15%;padding:10px 12px;border:2px solid var(--ink);background:var(--yellow);color:var(--ink);
+      font-family:var(--display);font-weight:900;font-size:20px;transform:rotate(9deg);box-shadow:4px 4px 0 var(--pink)}
+    .scene-cross{position:absolute;left:4%;bottom:16%;font-size:46px;color:var(--pink);font-weight:900;transform:rotate(15deg);pointer-events:none}
+    .scroll-cue{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.18em;color:#8e8ca9}
+    .ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#191932;overflow:hidden}
+    .ticker-track{display:flex;gap:34px;white-space:nowrap;padding:17px 0;animation:marquee 28s linear infinite;width:max-content}
+    .ticker span{font-family:var(--display);font-size:21px;font-weight:800;color:var(--yellow);letter-spacing:.05em}
+    .ticker b{color:var(--pink);font-size:18px}
+    @keyframes marquee{to{transform:translateX(-50%)}}
+    .intro-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:70px;align-items:start}
+    .intro-aside{position:sticky;top:120px}
+    .intro-aside .big-number{font-family:var(--display);font-size:150px;line-height:.8;color:var(--pink);text-shadow:6px 6px 0 #57334f}
+    .intro-aside p{font-size:12px;line-height:1.8;color:#b7b5ca;max-width:230px}
+    .manifesto{font-family:var(--display);font-size:clamp(38px,5vw,65px);line-height:1.03;font-weight:800;text-transform:uppercase}
+    .manifesto em{font-style:normal;color:var(--cyan)}
+    .intro-copy{max-width:650px;color:#c1bfd3;line-height:1.85;font-size:14px;margin-top:24px}
+    .definition-card{margin-top:30px;padding:22px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--pink);border-radius:10px;transform:rotate(-.6deg)}
+    .definition-card strong{display:block;font-family:var(--display);font-size:26px;text-transform:uppercase;margin-bottom:6px}
+    .definition-card p{margin:0;font-size:13px;line-height:1.65}
+    .types-section{background:var(--paper);color:var(--ink);overflow:hidden}
+    .types-section .eyebrow{color:#6857b5}
+    .types-section .section-head p{color:#4c4a5e}
+    .type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .type-card{min-height:260px;background:var(--white);border:2px solid var(--ink);border-radius:12px;padding:22px;position:relative;overflow:hidden;
+      box-shadow:5px 5px 0 var(--ink);transition:transform .22s,box-shadow .22s;cursor:pointer}
+    .type-card:hover{transform:translate(-3px,-4px) rotate(-.5deg);box-shadow:9px 9px 0 var(--ink)}
+    .type-card.active{background:#fff2bd;outline:3px solid var(--pink);outline-offset:-7px}
+    .type-card .num{font-size:10px;font-weight:800;letter-spacing:.14em;color:#66647a}
+    .type-card h3{font-family:var(--display);font-size:31px;line-height:.95;text-transform:uppercase;margin:20px 0 9px}
+    .type-card p{font-size:12px;line-height:1.65;color:#5d5a6c;max-width:270px;margin:0}
+    .type-icon{position:absolute;right:20px;top:19px;width:78px;height:75px;display:grid;place-items:center;font-size:42px;filter:drop-shadow(3px 4px 0 rgba(17,17,38,.18))}
+    .type-icon .bubble{width:54px;height:54px;border:2px solid var(--ink);border-radius:17px;display:grid;place-items:center;transform:rotate(-9deg);background:var(--cyan)}
+    .type-card:nth-child(2) .bubble{background:var(--pink);border-radius:50%}
+    .type-card:nth-child(3) .bubble{background:var(--yellow);transform:rotate(8deg)}
+    .type-card:nth-child(4) .bubble{background:#a99cff;border-radius:10px}
+    .type-card:nth-child(5) .bubble{background:#ff9a6e;border-radius:50% 50% 12px 12px}
+    .type-card:nth-child(6) .bubble{background:var(--lime);transform:rotate(45deg);border-radius:9px}
+    .type-card .learn{position:absolute;bottom:19px;left:22px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
+    .type-detail{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center;margin-top:26px;padding:25px 28px;background:var(--ink);border-radius:12px;color:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--pink)}
+    .type-detail h3{font-family:var(--display);font-size:35px;text-transform:uppercase;margin:0 0 8px;color:var(--yellow)}
+    .type-detail p{margin:0;font-size:13px;line-height:1.7;color:#d1cfe0}
+    .detail-example{border-left:2px solid var(--cyan);padding:7px 0 7px 18px;font-size:12px;line-height:1.7;color:#e5e3ef}
+    .detail-example span{display:block;color:var(--cyan);font-weight:800;text-transform:uppercase;font-size:10px;letter-spacing:.12em;margin-bottom:6px}
+    .engine-section{background:radial-gradient(ellipse at 85% 40%,rgba(124,140,255,.12),transparent 38%),var(--ink)}
+    .engine-layout{display:grid;grid-template-columns:.78fr 1.22fr;gap:28px;align-items:stretch}
+    .engine-picker{display:flex;flex-direction:column;gap:10px}
+    .engine-btn{display:flex;align-items:center;gap:14px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:9px;background:#1b1b38;color:var(--paper);transition:.2s}
+    .engine-btn:hover{border-color:var(--cyan);transform:translateX(3px)}
+    .engine-btn.active{background:var(--yellow);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--pink)}
+    .engine-btn .engine-no{font-family:var(--display);font-size:25px;font-weight:900}
+    .engine-btn strong{display:block;font-size:12px;text-transform:uppercase}
+    .engine-btn small{display:block;font-size:10px;opacity:.75;margin-top:4px}
+    .engine-board{border:2px solid var(--ink);background:#f7f2df;color:var(--ink);border-radius:14px;padding:26px;box-shadow:7px 7px 0 var(--cyan);min-height:440px}
+    .board-top{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid rgba(17,17,38,.16);padding-bottom:15px}
+    .board-top strong{font-family:var(--display);font-size:25px;text-transform:uppercase}
+    .board-chip{background:var(--pink);border:1.5px solid var(--ink);border-radius:100px;padding:6px 9px;font-size:9px;font-weight:800;text-transform:uppercase}
+    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:25px 0}
+    .step-btn{border:1.5px solid var(--ink);border-radius:8px;background:#fffdf5;min-height:90px;padding:11px 8px;text-align:left;position:relative;transition:.2s}
+    .step-btn:after{content:"";position:absolute;right:-8px;top:50%;width:7px;height:2px;background:var(--ink)}
+    .step-btn:last-child:after{display:none}
+    .step-btn.active{background:var(--yellow);box-shadow:3px 3px 0 var(--ink);transform:translateY(-3px)}
+    .step-btn span{display:block;font-family:var(--display);font-size:23px;font-weight:900}
+    .step-btn small{display:block;font-size:9px;line-height:1.35;font-weight:800;margin-top:4px;text-transform:uppercase}
+    .step-copy{min-height:140px;padding:18px;background:#eae5d3;border-radius:9px}
+    .step-copy .step-kicker{font-size:9px;font-weight:800;letter-spacing:.14em;color:#6a5bbc;text-transform:uppercase}
+    .step-copy h3{font-family:var(--display);font-size:30px;text-transform:uppercase;margin:8px 0}
+    .step-copy p{font-size:12px;line-height:1.75;color:#4d4a5b;margin:0}
+    .engine-foot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px;font-size:10px;color:#6b6878}
+    .engine-foot button{border:0;background:none;color:#5a4bb0;font-size:10px;font-weight:800;text-transform:uppercase}
+    .lab-section{background:var(--pink);color:var(--ink);overflow:hidden}
+    .lab-section .eyebrow{color:#4e3b83}
+    .lab-section .section-head p{color:#41364d}
+    .lab-layout{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch}
+    .lab-panel{padding:25px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);box-shadow:6px 6px 0 var(--ink)}
+    .field-label{display:block;font-size:10px;text-transform:uppercase;font-weight:800;letter-spacing:.11em;margin:0 0 8px}
+    .lab-panel textarea{width:100%;min-height:112px;resize:vertical;border:2px solid var(--ink);border-radius:8px;padding:14px;background:#fffdf5;color:var(--ink);font-size:13px;line-height:1.6}
+    .lab-row{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+    .choice{border:1.5px solid var(--ink);border-radius:100px;padding:8px 12px;font-size:10px;font-weight:800;background:transparent;color:var(--ink);transition:.15s}
+    .choice.active{background:var(--yellow);box-shadow:2px 2px 0 var(--ink);transform:translateY(-2px)}
+    .lab-hint{font-size:10px;color:#716679;line-height:1.6;margin:14px 0}
+    .preview-panel{padding:25px;background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:12px;box-shadow:6px 6px 0 var(--cyan);display:flex;flex-direction:column;min-height:420px}
+    .preview-top{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+    .preview-art{flex:1;min-height:210px;margin:20px 0;border:2px solid #080817;border-radius:9px;overflow:hidden;position:relative;
+      background:radial-gradient(circle at 50% 40%,#ffd84d 0 7%,transparent 7.5%),radial-gradient(circle at 50% 48%,#ff714b 0 18%,transparent 18.5%),radial-gradient(circle at 50% 55%,#7c8cff 0 31%,transparent 31.5%),linear-gradient(135deg,#212047,#14142d 65%,#38244b)}
+    .preview-art:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.5px);background-size:13px 13px;opacity:.3}
+    .preview-art:after{content:"";position:absolute;width:120px;height:120px;border:2px solid rgba(255,255,255,.65);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 17px rgba(255,255,255,.05),0 0 0 37px rgba(255,255,255,.04)}
+    .art-caption{position:absolute;z-index:1;left:16px;bottom:14px;font-family:var(--display);font-size:26px;text-transform:uppercase;color:white;text-shadow:2px 2px 0 var(--ink)}
+    .preview-output{font-size:12px;line-height:1.65;color:#c9c7da;min-height:42px;overflow-wrap:anywhere}
+    .preview-output strong{color:var(--yellow)}
+    .lab-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px}
+    .lab-actions .comic-btn{font-size:10px;padding:11px 14px}
+    .quiz-section{background:var(--paper);color:var(--ink)}
+    .quiz-section .eyebrow{color:#6758b2}
+    .quiz-card{max-width:800px;margin:auto;padding:30px;background:var(--white);border:2px solid var(--ink);border-radius:13px;box-shadow:7px 7px 0 var(--pink)}
+    .quiz-meta{display:flex;justify-content:space-between;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#686477}
+    .quiz-card h3{font-family:var(--display);font-size:clamp(30px,5vw,47px);line-height:1;margin:24px 0}
+    .quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .quiz-option{padding:14px;border:1.5px solid var(--ink);border-radius:8px;background:#f4efdd;text-align:left;font-size:12px;font-weight:700;transition:.15s}
+    .quiz-option:hover{background:#fff2bd}
+    .quiz-option.selected{background:var(--cyan);box-shadow:3px 3px 0 var(--ink)}
+    .quiz-feedback{font-size:12px;line-height:1.6;min-height:24px;margin:17px 0;color:#555266}
+    .quiz-controls{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .final-cta{padding:90px 0 100px;position:relative;overflow:hidden}
+    .cta-box{padding:54px;border:2px solid var(--ink);border-radius:14px;background:var(--yellow);color:var(--ink);box-shadow:8px 8px 0 var(--pink);position:relative;overflow:hidden}
+    .cta-box:after{content:"✳";position:absolute;right:4%;top:-38px;font-size:230px;line-height:1;color:rgba(17,17,38,.09);transform:rotate(15deg)}
+    .cta-box h2{font-size:clamp(49px,7vw,84px);max-width:700px;margin:0 0 18px;position:relative;z-index:1}
+    .cta-box p{max-width:520px;font-size:14px;line-height:1.7;color:#50462c;position:relative;z-index:1}
+    .cta-box .comic-btn{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:4px 4px 0 var(--pink);position:relative;z-index:1;margin-top:8px}
+    footer{border-top:1px solid var(--line);padding:26px 0 35px;color:#a6a4ba}
+    .footer-inner{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+    .footer-brand{font-family:var(--display);font-weight:900;font-size:22px;color:var(--paper)}
+    .footer-note{font-size:10px;line-height:1.6}
+    .back-top{font-size:10px;font-weight:800;text-transform:uppercase;color:var(--yellow)}
+    .reveal{opacity:0;transform:translateY(24px);transition:opacity .65s ease,transform .65s ease}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;
+      background:var(--yellow);color:var(--ink);border:2px solid var(--ink);border-radius:8px;padding:12px 16px;font-size:11px;font-weight:800;box-shadow:4px 4px 0 var(--pink);transition:.25s}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr;min-height:unset;padding-top:70px}
+      .hero-copy{max-width:690px}.hero-scene{height:450px;max-width:650px;width:100%;margin:-8px auto 0}
+      .scroll-cue{display:none}.intro-grid{gap:35px}.type-grid{grid-template-columns:repeat(2,1fr)}
+      .engine-layout{grid-template-columns:1fr}.engine-picker{display:grid;grid-template-columns:repeat(2,1fr)}
+      .lab-layout{grid-template-columns:1fr 1fr}
+    }
+    @media(max-width:640px){
+      .wrap{width:min(100% - 32px,520px)}.topbar{height:66px}.brand{font-size:22px}
+      .nav-links{display:none;position:absolute;top:65px;left:0;right:0;background:#191932;padding:18px 24px 23px;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start;gap:19px}
+      .nav-links.open{display:flex}.menu-toggle{display:block}
+      .nav>.comic-btn{display:none}
+      .hero{padding:58px 0 45px;gap:0}.hero h1{font-size:clamp(69px,18vw,104px);margin:22px 0 16px}
+      .hero-intro{font-size:14px}.hero-scene{height:350px;margin-top:10px}.scene-sticker{font-size:15px}
+      .section{padding:78px 0}.section-head h2{font-size:58px}.intro-grid{grid-template-columns:1fr;gap:25px}
+      .intro-aside{position:relative;top:auto;display:flex;align-items:center;gap:18px}.intro-aside .big-number{font-size:100px}
+      .intro-aside p{max-width:220px}.manifesto{font-size:43px}
+      .type-grid{grid-template-columns:1fr;gap:13px}.type-card{min-height:220px}
+      .type-detail{grid-template-columns:1fr;padding:21px}.type-detail h3{font-size:31px}
+      .engine-picker{grid-template-columns:1fr 1fr;gap:8px}.engine-btn{padding:12px;gap:9px}.engine-btn .engine-no{font-size:21px}
+      .engine-btn strong{font-size:10px}.engine-btn small{font-size:9px}
+      .engine-board{padding:17px;min-height:unset}.steps{grid-template-columns:repeat(2,1fr)}.step-btn:nth-child(2):after{display:none}
+      .step-btn{min-height:75px}.step-copy{min-height:160px}.step-copy h3{font-size:27px}
+      .lab-layout{grid-template-columns:1fr}.lab-panel,.preview-panel{padding:19px}.quiz-card{padding:20px}.quiz-options{grid-template-columns:1fr}
+      .cta-box{padding:35px 24px}.cta-box:after{font-size:160px;right:-8%;top:0}
+      .footer-inner{align-items:flex-start;flex-direction:column}.ticker-track{animation-duration:35s}
+    }
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap nav">
+      <a class="brand" href="#home" aria-label="Generative AI home"><span class="brand-mark">✳</span> GEN / AI</a>
+      <nav class="nav-links" id="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="#explore">Explore AI</a>
+        <a class="nav-link" href="#inside">How it works</a>
+        <a class="nav-link" href="#lab">Prompt lab</a>
+        <a class="nav-link" href="#quiz">Quick quiz</a>
+      </nav>
+      <a class="comic-btn dark" href="#explore">Start exploring <span>↗</span></a>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap hero" id="home">
+      <div class="hero-copy">
+        <span class="eyebrow">A playful field guide to the new creative era</span>
+        <h1 class="display">IMAGINE<br>IT. <span class="accent">GENERATE</span><br>IT.</h1>
+        <p class="hero-intro">What if a few words could become an image, a voice, a soundtrack, a video or even a 3D world? Step inside generative AI and discover the engines behind the magic.</p>
+        <div class="hero-actions">
+          <a class="comic-btn" href="#explore">Enter the playground <span>→</span></a>
+          <a class="text-link" href="#inside">Show me how it works ↓</a>
+        </div>
+        <div class="hero-note">NO LAB COAT REQUIRED. JUST CURIOSITY.</div>
+      </div>
+      <div class="hero-scene" aria-label="Interactive three-dimensional generative AI core">
+        <canvas id="hero-canvas"></canvas>
+        <div class="scene-label">FIG. 01 / THE CREATIVE CORE</div>
+        <div class="scene-sticker">MAKE<br>MORE!</div>
+        <div class="scene-cross">✳</div>
+        <div class="scene-coord">LATENT SPACE<br>CREATIVITY / 001<br>DRAG TO ROTATE</div>
+      </div>
+      <div class="scroll-cue">SCROLL TO UNLOCK THE WORLD &nbsp; ↓</div>
+    </section>
+
+    <div class="ticker" aria-hidden="true"><div class="ticker-track">
+      <span>TEXT → IMAGE</span><b>✳</b><span>NOISE → SIGNAL</span><b>✳</b><span>IDEA → VIDEO</span><b>✳</b><span>WORDS → WORLDS</span><b>✳</b><span>CODE → CREATION</span><b>✳</b>
+      <span>TEXT → IMAGE</span><b>✳</b><span>NOISE → SIGNAL</span><b>✳</b><span>IDEA → VIDEO</span><b>✳</b><span>WORDS → WORLDS</span><b>✳</b><span>CODE → CREATION</span><b>✳</b>
+    </div></div>
+
+    <section class="section">
+      <div class="wrap intro-grid">
+        <aside class="intro-aside reveal">
+          <div class="big-number display">01</div>
+          <p>FIRST, THE BIG IDEA.<br>THEN, THE LITTLE DETAILS.</p>
+        </aside>
+        <div class="reveal">
+          <span class="eyebrow">So, what is generative AI?</span>
+          <h2 class="manifesto">IT DOESN'T JUST <em>ANALYZE</em> THE WORLD.<br>IT LEARNS TO <em>MAKE</em> NEW THINGS.</h2>
+          <p class="intro-copy">Generative AI is a family of artificial intelligence systems that learn patterns from examples and use those patterns to create new content. Give a model a prompt, an image, audio or other context, and it can generate something that fits what it has learned.</p>
+          <div class="definition-card">
+            <strong>Think of it like a creative instrument.</strong>
+            <p>You provide direction. The model draws on patterns learned during training. Its output can be surprising, useful, imperfect — and always worth checking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section types-section" id="explore">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">02 / Choose your creative power</span>
+          <h2 class="display">SIX WAYS TO<br>MAKE SOME MAGIC.</h2>
+          <p>Generative AI isn't one single tool. Explore the different kinds of content it can create. Pick a card to open its mini field guide.</p>
+        </div>
+        <div class="type-grid">
+          <button class="type-card active reveal" data-type="text">
+            <span class="num">01 / LANGUAGE</span><span class="type-icon"><span class="bubble">✎</span></span>
+            <h3>Text &<br>Language</h3><p>Stories, summaries, conversations, ideas and more — generated one token at a time.</p><span class="learn">OPEN FIELD GUIDE ↗</span>
+          </button>
+          <button class="type-card reveal" data-type="image">
+            <span class="num">02 / VISUALS</span><span class="type-icon"><span class="bubble">▧</span></span>
+            <h3>Images &<br>Art</h3><p>Turn a description into illustrations, concepts, photographs and visual styles.</p><span class="learn">OPEN FIELD GUIDE ↗</span>
+          </button>
+          <button class="type-card reveal" data-type="audio">
+            <span class="num">03 / SOUND</span><span class="type-icon"><span class="bubble">♫</span></span>
+            <h3>Audio &<br>Music</h3><p>Generate speech, sound effects, music and new sonic textures.</p><span class="learn">OPEN FIELD GUIDE ↗</span>
+          </button>
+          <button class="type-card reveal" data-type="video">
+            <span class="num">04 / MOTION</span><span class="type-icon"><span class="bubble">▶</span></span>
+            <h3>Video &<br>Motion</h3><p>Create moving scenes by learning how visual information changes over time.</p><span class="learn">OPEN FIELD GUIDE ↗</span>
+          </button>
+          <button class="type-card reveal" data-type="3d">
+            <span class="num">05 / SPATIAL</span><span class="type-icon"><span class="bubble">◇</span></span>
+            <h3>3D &<br>Worlds</h3><p>Build objects, shapes, scenes and representations of three-dimensional spaces.</p><span class="learn">OPEN FIELD GUIDE ↗</span>
+          </button>
+          <button class="type-card reveal" data-type="code">
+            <span class="num">06 / LOGIC</span><span class="type-icon"><span class="bubble">{ }</span></span>
+            <h3>Code &<br>Design</h3><p>Draft code, explain bugs, generate layouts and help prototype new ideas.</p><span class="learn">OPEN FIELD GUIDE ↗</span>
+          </button>
+        </div>
+        <div class="type-detail reveal" aria-live="polite">
+          <div><h3 id="type-title">Text & Language</h3><p id="type-description">Language models learn statistical patterns in text. They use context to predict likely next tokens, building a response piece by piece.</p></div>
+          <div class="detail-example"><span>IN THE WILD</span><div id="type-example">A writing assistant can turn a rough brief into a first draft, then revise the tone, structure and length with your feedback.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section engine-section" id="inside">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">03 / Under the hood</span>
+          <h2 class="display">FROM PROMPT<br>TO <span style="color:var(--cyan)">WOW.</span></h2>
+          <p>Different model families generate in different ways. Choose an engine, then tap through its stages to see what happens behind the interface.</p>
+        </div>
+        <div class="engine-layout reveal">
+          <div class="engine-picker" role="group" aria-label="Choose a model family">
+            <button class="engine-btn active" data-engine="diffusion"><span class="engine-no">01</span><span><strong>Diffusion</strong><small>Images & media</small></span></button>
+            <button class="engine-btn" data-engine="language"><span class="engine-no">02</span><span><strong>Language model</strong><small>Text & code</small></span></button>
+            <button class="engine-btn" data-engine="gan"><span class="engine-no">03</span><span><strong>GAN</strong><small>Adversarial creation</small></span></button>
+            <button class="engine-btn" data-engine="vae"><span class="engine-no">04</span><span><strong>VAE</strong><small>Latent representations</small></span></button>
+          </div>
+          <div class="engine-board">
+            <div class="board-top"><strong id="engine-name">THE DIFFUSION ENGINE</strong><span class="board-chip" id="engine-chip">IMAGE GENERATION</span></div>
+            <div class="steps" id="step-list">
+              <button class="step-btn active" data-step="0"><span>01</span><small>Condition</small></button>
+              <button class="step-btn" data-step="1"><span>02</span><small>Noise</small></button>
+              <button class="step-btn" data-step="2"><span>03</span><small>Denoise</small></button>
+              <button class="step-btn" data-step="3"><span>04</span><small>Decode</small></button>
+            </div>
+            <div class="step-copy" aria-live="polite">
+              <span class="step-kicker" id="step-kicker">STAGE 01 / CONDITIONING</span>
+              <h3 id="step-title">Read the creative brief.</h3>
+              <p id="step-description">Your prompt is encoded into a representation the model can use as guidance. This helps steer the generation toward the subject, style and details you described.</p>
+            </div>
+            <div class="engine-foot"><span id="engine-footnote">A simplified conceptual walkthrough — real systems vary.</span><button id="next-step">NEXT STAGE →</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section lab-section" id="lab">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">04 / Your turn, creator</span>
+          <h2 class="display">MAKE A PROMPT.<br>MAKE IT <span style="color:#fff">POP.</span></h2>
+          <p>A good prompt gives a model a clearer creative direction. Try assembling one below. This mini lab builds a prompt — it does not call an AI generation service.</p>
+        </div>
+        <div class="lab-layout reveal">
+          <div class="lab-panel">
+            <label class="field-label" for="prompt-input">01 / Your idea</label>
+            <textarea id="prompt-input" maxlength="280" placeholder="A tiny astronaut exploring a giant glowing garden...">A tiny astronaut exploring a giant glowing garden</textarea>
+            <span class="field-label" style="margin-top:18px">02 / Pick a visual mood</span>
+            <div class="lab-row" id="style-choices">
+              <button class="choice active" data-style="cinematic concept art">Cinematic</button>
+              <button class="choice" data-style="retro comic book">Comic book</button>
+              <button class="choice" data-style="dreamlike 3D render">Dreamlike 3D</button>
+              <button class="choice" data-style="bold editorial illustration">Editorial</button>
+            </div>
+            <span class="field-label">03 / Add a detail</span>
+            <div class="lab-row" id="detail-choices">
+              <button class="choice active" data-detail="rich color contrast">Rich colors</button>
+              <button class="choice" data-detail="dramatic lighting">Dramatic light</button>
+              <button class="choice" data-detail="intricate textures">Fine textures</button>
+              <button class="choice" data-detail="wide-angle composition">Wide angle</button>
+            </div>
+            <p class="lab-hint">Tip: describe the subject, the action, the setting, the mood and the point of view. Specific doesn't have to mean complicated.</p>
+            <div class="lab-actions"><button class="comic-btn" id="build-prompt">Build my prompt ↗</button><button class="comic-btn dark" id="reset-prompt">Reset</button></div>
+          </div>
+          <div class="preview-panel">
+            <div class="preview-top"><span>CREATIVE OUTPUT / PREVIEW</span><span>● READY</span></div>
+            <div class="preview-art" id="preview-art"><div class="art-caption" id="art-caption">DREAM<br>GARDEN</div></div>
+            <div class="preview-output" id="prompt-output">Your assembled prompt will appear here. <strong>Make it yours.</strong></div>
+            <div class="lab-actions"><button class="comic-btn cyan" id="copy-prompt">Copy prompt ⧉</button><span style="font-size:9px;color:#a8a6bc">PROMPT BUILDER / LOCAL DEMO</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section quiz-section" id="quiz">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="eyebrow">05 / Check your new superpower</span>
+          <h2 class="display">ONE QUICK<br>KNOWLEDGE CHECK.</h2>
+          <p>Three questions. No grades, no pressure. Just a little brain workout.</p>
+        </div>
+        <div class="quiz-card reveal">
+          <div class="quiz-meta"><span id="quiz-count">QUESTION 01 / 03</span><span id="quiz-score">SCORE: 0</span></div>
+          <h3 id="quiz-question">What is the main purpose of a generative AI model?</h3>
+          <div class="quiz-options" id="quiz-options">
+            <button class="quiz-option" data-answer="0">A. To store every answer in a lookup table</button>
+            <button class="quiz-option" data-answer="1">B. To create new content based on learned patterns</button>
+            <button class="quiz-option" data-answer="2">C. To connect to the internet automatically</button>
+            <button class="quiz-option" data-answer="3">D. To guarantee every output is correct</button>
+          </div>
+          <p class="quiz-feedback" id="quiz-feedback" aria-live="polite">Choose an answer to reveal the explanation.</p>
+          <div class="quiz-controls"><span style="font-size:10px;color:#6a687a">CURIOSITY IS THE REAL HIGH SCORE.</span><button class="comic-btn" id="quiz-next" disabled>Next question →</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="wrap">
+        <div class="cta-box reveal">
+          <span class="eyebrow" style="color:#66528f">THE WORLD IS YOUR CANVAS</span>
+          <h2 class="display">DON'T JUST WATCH THE FUTURE. MAKE SOMETHING.</h2>
+          <p>Keep experimenting. Ask better questions. Check the results. The best creative workflow is still the one guided by human curiosity and judgment.</p>
+          <a class="comic-btn" href="#home">BACK TO THE TOP ↑</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div><div class="footer-brand">GEN / AI ✳</div><div class="footer-note">A playful learning experience about generative AI.<br>Created as an interactive educational project.</div></div>
+      <div class="footer-note">LEARN THE PATTERNS. EXPLORE THE POSSIBILITIES.<br>REMEMBER: AI OUTPUTS CAN BE WRONG.</div>
+      <a class="back-top" href="#home">Back to top ↑</a>
+    </div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+    const canvas = document.getElementById("hero-canvas");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    camera.position.set(0, 0, 8.8);
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const world = new THREE.Group();
+    scene.add(world);
+    scene.add(new THREE.AmbientLight(0xffffff, 1.25));
+    const keyLight = new THREE.PointLight(0xffd84d, 75, 18);
+    keyLight.position.set(3, 3, 5); scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x6ce9e5, 65, 18);
+    rimLight.position.set(-4, -2, -2); scene.add(rimLight);
+
+    const coreGroup = new THREE.Group(); world.add(coreGroup);
+    const core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.22, 2),
+      new THREE.MeshStandardMaterial({ color: 0x7c8cff, metalness: .48, roughness: .23, emissive: 0x302c80, emissiveIntensity: .5, flatShading: true })
+    );
+    coreGroup.add(core);
+    const wire = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.29, 1),
+      new THREE.MeshBasicMaterial({ color: 0xffd84d, wireframe: true, transparent: true, opacity: .8 })
+    );
+    coreGroup.add(wire);
+    const inner = new THREE.Mesh(
+      new THREE.OctahedronGeometry(.73, 1),
+      new THREE.MeshStandardMaterial({ color: 0xff714b, roughness: .18, metalness: .2, emissive: 0x70251c, emissiveIntensity: .65, wireframe: false })
+    );
+    inner.rotation.set(.25, .3, .15); coreGroup.add(inner);
+    const ringMaterial = new THREE.MeshStandardMaterial({ color: 0x6ce9e5, metalness: .62, roughness: .26, emissive: 0x165d68, emissiveIntensity: .45 });
+    const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.05, .035, 10, 120), ringMaterial);
+    ringA.rotation.set(1.16, .23, -.2); world.add(ringA);
+    const ringB = new THREE.Mesh(new THREE.TorusGeometry(2.38, .018, 8, 120), new THREE.MeshBasicMaterial({ color: 0xff68a8 }));
+    ringB.rotation.set(.18, 1.1, .65); world.add(ringB);
+    const ringC = new THREE.Mesh(new THREE.TorusGeometry(1.72, .018, 8, 100), new THREE.MeshBasicMaterial({ color: 0xffd84d }));
+    ringC.rotation.set(1.4, .1, .8); world.add(ringC);
+
+    const satelliteColors = [0xffd84d, 0xff68a8, 0x6ce9e5, 0xc8f36a];
+    const satellites = [];
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const radius = 2.65 + (i % 3) * .17;
+      const geometry = i % 3 === 0 ? new THREE.BoxGeometry(.19, .19, .19) : new THREE.IcosahedronGeometry(.12 + (i % 2) * .035, 0);
+      const material = new THREE.MeshStandardMaterial({ color: satelliteColors[i % satelliteColors.length], metalness: .2, roughness: .32, emissive: satelliteColors[i % satelliteColors.length], emissiveIntensity: .16 });
+      const item = new THREE.Mesh(geometry, material);
+      item.userData = { angle, radius, speed: .18 + (i % 4) * .045, phase: i * .8 };
+      world.add(item); satellites.push(item);
+    }
+    const count = 650;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const radius = 3.2 + Math.random() * 2.2;
+      const theta = Math.random() * Math.PI * 2;
+      const y = (Math.random() - .5) * 5.2;
+      positions[i * 3] = Math.cos(theta) * radius;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = Math.sin(theta) * radius - 1.4;
+    }
+    const particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color: 0xbab8da, size: .018, transparent: true, opacity: .72 }));
+    scene.add(particles);
+
+    let pointerX = 0, pointerY = 0, targetX = 0, targetY = 0, boost = 0;
+    canvas.addEventListener("pointermove", (event) => {
+      const r = canvas.getBoundingClientRect();
+      pointerX = ((event.clientX - r.left) / r.width - .5) * 2;
+      pointerY = ((event.clientY - r.top) / r.height - .5) * 2;
+    });
+    canvas.addEventListener("pointerleave", () => { pointerX = 0; pointerY = 0; });
+    canvas.addEventListener("click", () => { boost = 1; showToast("CREATIVE CORE ACTIVATED ✳"); });
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const clock = new THREE.Clock();
+    function resizeScene() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      camera.aspect = rect.width / rect.height;
+      camera.position.z = rect.width < 500 ? 10.2 : 8.8;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height, false);
+    }
+    window.addEventListener("resize", resizeScene); resizeScene();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      targetX += (pointerY * .16 - targetX) * .035;
+      targetY += (pointerX * .2 - targetY) * .035;
+      world.rotation.x = targetX + Math.sin(t * .22) * .035;
+      world.rotation.y = targetY + t * (reducedMotion ? 0 : .12);
+      coreGroup.rotation.x = t * (reducedMotion ? 0 : .16);
+      coreGroup.rotation.y = -t * (reducedMotion ? 0 : .22);
+      inner.rotation.y = t * (reducedMotion ? 0 : .45);
+      ringA.rotation.z += reducedMotion ? 0 : .0018;
+      ringB.rotation.x += reducedMotion ? 0 : .0011;
+      satellites.forEach((item) => {
+        const d = item.userData;
+        const a = d.angle + t * (reducedMotion ? 0 : d.speed);
+        item.position.set(Math.cos(a) * d.radius, Math.sin(a * 1.65 + d.phase) * .55, Math.sin(a) * d.radius * .72);
+        item.rotation.x += reducedMotion ? 0 : .008;
+        item.rotation.y += reducedMotion ? 0 : .012;
+      });
+      const pulse = 1 + Math.sin(t * 1.4) * .025 + boost * .12;
+      coreGroup.scale.setScalar(pulse);
+      boost *= .93;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Small interaction helpers
+    const toast = document.getElementById("toast");
+    let toastTimer;
+    function showToast(message) {
+      toast.textContent = message; toast.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2300);
+    }
+    window.showToast = showToast;
+
+    // Mobile navigation
+    const menuToggle = document.getElementById("menu-toggle");
+    const navLinks = document.getElementById("nav-links");
+    menuToggle.addEventListener("click", () => {
+      const open = navLinks.classList.toggle("open");
+      menuToggle.setAttribute("aria-expanded", String(open));
+      menuToggle.textContent = open ? "×" : "☰";
+    });
+    navLinks.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+      navLinks.classList.remove("open"); menuToggle.setAttribute("aria-expanded", "false"); menuToggle.textContent = "☰";
+    }));
+
+    // Reveal as sections enter view
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); }
+    }), { threshold: .1 });
+    document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+    // Content explorer
+    const typeInfo = {
+      text: { title:"Text & Language", desc:"Language models learn statistical patterns in text. They use context to predict likely next tokens, building a response piece by piece.", example:"A writing assistant can turn a rough brief into a first draft, then revise the tone, structure and length with your feedback." },
+      image: { title:"Images & Art", desc:"Image generators often use diffusion-style methods. They progressively shape noise into an image, guided by text or image conditioning.", example:"A concept artist can explore character silhouettes, lighting ideas and visual directions before refining a final design." },
+      audio: { title:"Audio & Music", desc:"Audio models can generate or transform waveforms, audio tokens or other learned representations to create speech, music and sound.", example:"A creator can draft a voice-over, generate a soundscape or explore musical ideas from a written direction." },
+      video: { title:"Video & Motion", desc:"Video generation models learn patterns across both space and time. They must keep scenes coherent while generating changing frames or video tokens.", example:"A filmmaker can storyboard a camera move, test an atmosphere or create a short visual concept from a prompt." },
+      "3d": { title:"3D & Worlds", desc:"3D generation can produce meshes, point clouds, radiance fields or other spatial representations. Methods vary by the output format.", example:"A game artist can create a first-pass prop or environment concept, then optimize and rebuild it for a real-time engine." },
+      code: { title:"Code & Design", desc:"Code-capable language models learn patterns in source code and natural language, helping draft, explain and transform programs.", example:"A developer can describe a feature, inspect a suggested implementation and test it before shipping." }
+    };
+    document.querySelectorAll(".type-card").forEach(card => card.addEventListener("click", () => {
+      document.querySelectorAll(".type-card").forEach(c => c.classList.remove("active"));
+      card.classList.add("active");
+      const info = typeInfo[card.dataset.type];
+      document.getElementById("type-title").textContent = info.title;
+      document.getElementById("type-description").textContent = info.desc;
+      document.getElementById("type-example").textContent = info.example;
+    }));
+
+    // Model family walkthroughs
+    const engines = {
+      diffusion: {
+        name:"THE DIFFUSION ENGINE", chip:"IMAGE GENERATION",
+        steps:[
+          ["CONDITIONING","Read the creative brief.","Your prompt is encoded into a representation the model can use as guidance. This helps steer the generation toward the subject, style and details you described."],
+          ["INITIALIZATION","Start with noise.","Many diffusion systems begin from a noisy sample, often in a compressed latent space rather than directly in pixel space."],
+          ["ITERATIVE DENOISING","Find a clearer signal.","The model repeatedly predicts how to reduce the noise, guided by the conditioning information. Each step moves the sample toward a structured result."],
+          ["DECODING","Reveal the image.","For latent diffusion, a decoder maps the final latent representation back into image pixels. The result can then be inspected, edited or generated again."]
+        ],
+        foot:"A simplified diffusion workflow; implementations can differ."
+      },
+      language: {
+        name:"THE LANGUAGE ENGINE", chip:"TEXT & CODE",
+        steps:[
+          ["TOKENIZATION","Break text into tokens.","The input is converted into tokens — pieces of text such as whole words, word fragments or punctuation — that the model can process."],
+          ["CONTEXT","Read the relationships.","The model processes the token sequence and builds contextual representations. Attention mechanisms help relate different parts of the input."],
+          ["NEXT-TOKEN PREDICTION","Score possible continuations.","The model produces a probability distribution over possible next tokens. A decoding strategy selects one token based on the distribution and settings."],
+          ["ITERATION","Build the response.","The selected token is added to the context and the process repeats until a stopping condition is reached. This is why output unfolds piece by piece."]
+        ],
+        foot:"This describes autoregressive language models; other architectures exist."
+      },
+      gan: {
+        name:"THE ADVERSARIAL ENGINE", chip:"GAN GENERATION",
+        steps:[
+          ["THE GENERATOR","Create a candidate.","A generator maps a random latent input into a synthetic sample — for example, a generated image."],
+          ["THE DISCRIMINATOR","Evaluate the sample.","A discriminator receives real and generated examples and learns to distinguish between them."],
+          ["ADVERSARIAL FEEDBACK","Challenge and improve.","During training, the two networks are optimized in opposition: the generator tries to fool the discriminator while the discriminator gets better at spotting generated samples."],
+          ["NEW SAMPLES","Generate after training.","Once trained, the generator can create new samples from latent inputs. The discriminator is generally not needed for ordinary generation."]
+        ],
+        foot:"GANs are a classic model family; modern tools may use other approaches."
+      },
+      vae: {
+        name:"THE LATENT-SPACE ENGINE", chip:"VAE GENERATION",
+        steps:[
+          ["ENCODING","Compress the example.","An encoder maps an input into parameters of a probability distribution in a lower-dimensional latent space."],
+          ["SAMPLING","Choose a latent point.","A latent vector is sampled from that distribution. Training uses a reparameterization trick so gradients can flow through the sampling operation."],
+          ["DECODING","Reconstruct the input.","A decoder maps the latent vector back into the data space, producing a reconstruction such as an image."],
+          ["LEARNING","Shape a useful space.","Training balances reconstruction quality with a regularization term, often KL divergence, encouraging a structured latent space that can also be sampled to generate new examples."]
+        ],
+        foot:"A variational autoencoder learns a probabilistic latent representation."
+      }
+    };
+    let activeEngine = "diffusion", activeStep = 0;
+    function renderEngine() {
+      const data = engines[activeEngine], step = data.steps[activeStep];
+      document.getElementById("engine-name").textContent = data.name;
+      document.getElementById("engine-chip").textContent = data.chip;
+      document.getElementById("step-kicker").textContent = "STAGE 0" + (activeStep + 1) + " / " + step[0];
+      document.getElementById("step-title").textContent = step[1];
+      document.getElementById("step-description").textContent = step[2];
+      document.getElementById("engine-footnote").textContent = data.foot;
+      document.querySelectorAll(".step-btn").forEach((btn, i) => {
+        btn.classList.toggle("active", i === activeStep);
+        btn.querySelector("span").textContent = "0" + (i + 1);
+        btn.querySelector("small").textContent = data.steps[i][0].split(" ")[0];
+      });
+    }
+    document.querySelectorAll(".engine-btn").forEach(btn => btn.addEventListener("click", () => {
+      activeEngine = btn.dataset.engine; activeStep = 0;
+      document.querySelectorAll(".engine-btn").forEach(b => b.classList.toggle("active", b === btn));
+      renderEngine();
+    }));
+    document.querySelectorAll(".step-btn").forEach(btn => btn.addEventListener("click", () => {
+      activeStep = Number(btn.dataset.step); renderEngine();
+    }));
+    document.getElementById("next-step").addEventListener("click", () => {
+      activeStep = (activeStep + 1) % 4; renderEngine();
+    });
+
+    // Prompt lab: assemble a useful prompt, not an AI output
+    let selectedStyle = "cinematic concept art", selectedDetail = "rich color contrast", assembledPrompt = "";
+    document.querySelectorAll("#style-choices .choice").forEach(btn => btn.addEventListener("click", () => {
+      selectedStyle = btn.dataset.style;
+      document.querySelectorAll("#style-choices .choice").forEach(b => b.classList.toggle("active", b === btn));
+    }));
+    document.querySelectorAll("#detail-choices .choice").forEach(btn => btn.addEventListener("click", () => {
+      selectedDetail = btn.dataset.detail;
+      document.querySelectorAll("#detail-choices .choice").forEach(b => b.classList.toggle("active", b === btn));
+    }));
+    function buildPrompt() {
+      const subject = document.getElementById("prompt-input").value.trim();
+      if (!subject) { showToast("ADD AN IDEA FIRST ✎"); return; }
+      assembledPrompt = subject + ", " + selectedStyle + ", " + selectedDetail + ", thoughtful composition, clear focal point, high-quality finish.";
+      document.getElementById("prompt-output").innerHTML = "<strong>YOUR PROMPT / </strong>" + escapeHTML(assembledPrompt);
+      const words = subject.split(/\s+/).slice(0, 4).join(" ").toUpperCase();
+      document.getElementById("art-caption").textContent = words || "YOUR IDEA";
+      showToast("PROMPT ASSEMBLED — READY TO COPY");
+    }
+    function escapeHTML(value) {
+      return value.replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+    }
+    document.getElementById("build-prompt").addEventListener("click", buildPrompt);
+    document.getElementById("reset-prompt").addEventListener("click", () => {
+      document.getElementById("prompt-input").value = "A tiny astronaut exploring a giant glowing garden";
+      selectedStyle = "cinematic concept art"; selectedDetail = "rich color contrast";
+      document.querySelectorAll("#style-choices .choice").forEach((b,i) => b.classList.toggle("active", i===0));
+      document.querySelectorAll("#detail-choices .choice").forEach((b,i) => b.classList.toggle("active", i===0));
+      document.getElementById("prompt-output").innerHTML = "Your assembled prompt will appear here. <strong>Make it yours.</strong>";
+      document.getElementById("art-caption").innerHTML = "DREAM<br>GARDEN"; assembledPrompt = "";
+      showToast("PROMPT RESET");
+    });
+    document.getElementById("copy-prompt").addEventListener("click", async () => {
+      if (!assembledPrompt) buildPrompt();
+      if (!assembledPrompt) return;
+      try { await navigator.clipboard.writeText(assembledPrompt); showToast("PROMPT COPIED TO CLIPBOARD ⧉"); }
+      catch (e) { showToast("CLIPBOARD NOT AVAILABLE — SELECT THE TEXT TO COPY"); }
+    });
+
+    // Three-question knowledge check
+    const questions = [
+      { q:"What is the main purpose of a generative AI model?", a:["To store every answer in a lookup table","To create new content based on learned patterns","To connect to the internet automatically","To guarantee every output is correct"], correct:1, why:"Generative models learn patterns from training data and use them to produce new samples. They do not guarantee that every result is accurate." },
+      { q:"In an autoregressive language model, what happens during generation?", a:["The model predicts a next token repeatedly","The model turns every word into an image","The model searches a fixed list of complete replies","The model always writes the shortest answer"], correct:0, why:"An autoregressive model uses the context so far to predict a next token, then adds it and repeats the process." },
+      { q:"What is the role of denoising in a diffusion model?", a:["It connects the model to the web","It deletes the user's prompt","It gradually transforms noisy samples toward a structured output","It checks whether a sentence is grammatically correct"], correct:2, why:"A diffusion model learns to reverse a noising process. During generation, iterative denoising moves a noisy sample toward a coherent result." }
+    ];
+    let questionIndex = 0, score = 0, answered = false;
+    function renderQuestion() {
+      const q = questions[questionIndex]; answered = false;
+      document.getElementById("quiz-count").textContent = "QUESTION 0" + (questionIndex + 1) + " / 03";
+      document.getElementById("quiz-score").textContent = "SCORE: " + score;
+      document.getElementById("quiz-question").textContent = q.q;
+      document.getElementById("quiz-feedback").textContent = "Choose an answer to reveal the explanation.";
+      document.getElementById("quiz-next").disabled = true;
+      document.getElementById("quiz-next").textContent = questionIndex === 2 ? "See my result →" : "Next question →";
+      const options = document.getElementById("quiz-options"); options.innerHTML = "";
+      q.a.forEach((answer, i) => {
+        const button = document.createElement("button"); button.className = "quiz-option";
+        button.dataset.answer = String(i); button.textContent = String.fromCharCode(65+i) + ". " + answer;
+        button.addEventListener("click", () => chooseAnswer(i, button)); options.appendChild(button);
+      });
+    }
+    function chooseAnswer(index, button) {
+      if (answered) return; answered = true;
+      const q = questions[questionIndex], correct = index === q.correct;
+      if (correct) score++;
+      document.querySelectorAll(".quiz-option").forEach((b, i) => {
+        b.disabled = true;
+        if (i === q.correct) b.classList.add("selected");
+      });
+      document.getElementById("quiz-feedback").textContent = (correct ? "NICE! " : "NOT QUITE. ") + q.why;
+      document.getElementById("quiz-score").textContent = "SCORE: " + score;
+      document.getElementById("quiz-next").disabled = false;
+    }
+    document.getElementById("quiz-next").addEventListener("click", () => {
+      if (!answered) return;
+      if (questionIndex < 2) { questionIndex++; renderQuestion(); }
+      else {
+        document.getElementById("quiz-count").textContent = "MISSION COMPLETE";
+        document.getElementById("quiz-question").textContent = score === 3 ? "GENIUS MODE UNLOCKED!" : "YOU'VE GOT THE BASICS!";
+        document.getElementById("quiz-options").innerHTML = "";
+        document.getElementById("quiz-feedback").textContent = "You scored " + score + " out of 3. " + (score===3 ? "Perfect run — keep exploring." : "Every good creator keeps learning. Run it back or explore the guide again.");
+        document.getElementById("quiz-next").textContent = "Play again ↻";
+        document.getElementById("quiz-next").disabled = false;
+        document.getElementById("quiz-next").onclick = () => { questionIndex=0; score=0; renderQuestion(); document.getElementById("quiz-next").onclick=null; };
+      }
+    });
+    renderQuestion();
+  </script>
+  <script>
+    // If WebGL or the module CDN is unavailable, retain a graceful visual fallback.
+    window.addEventListener("error", function(event) {
+      if (event.message && event.message.toLowerCase().includes("webgl")) {
+        document.getElementById("hero-canvas").style.background = "radial-gradient(circle at 50% 45%, #7c8cff 0 14%, #ff714b 15% 24%, transparent 25%)";
+      }
+    });
+  </script>
+</body>
+</html>
